@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../models/user_model.dart';
+import '../services/auth_service.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -51,10 +53,42 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
+  // Logged-in user ka naam aur email Firestore se dikhata hai
+  Widget _buildProfileCard(AuthService authService) {
+    final user = authService.currentUser;
+    if (user == null) return const SizedBox();
+
+    return StreamBuilder<UserModel?>(
+      stream: authService.profileStream(user.uid),
+      builder: (context, snapshot) {
+        final profile = snapshot.data;
+        return Card(
+          child: ListTile(
+            leading: const CircleAvatar(child: Icon(Icons.person)),
+            title: Text(profile?.name ?? 'Student'),
+            subtitle: Text(profile?.email ?? user.email ?? ''),
+            trailing: Text(profile?.role ?? ''),
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final authService = AuthService();
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Smart Lost & Found')),
+      appBar: AppBar(
+        title: const Text('Smart Lost & Found'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.logout),
+            tooltip: 'Logout',
+            onPressed: () => authService.logout(),
+          ),
+        ],
+      ),
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -66,7 +100,9 @@ class HomeScreen extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             const Text('Report and recover items on campus.'),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
+            _buildProfileCard(authService),
+            const SizedBox(height: 12),
             Expanded(
               child: GridView.count(
                 crossAxisCount: 2,
