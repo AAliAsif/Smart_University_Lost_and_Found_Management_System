@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../models/user_model.dart';
 import '../services/auth_service.dart';
+import '../models/item_model.dart';
+import '../services/firestore_service.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -88,6 +90,40 @@ class HomeScreen extends StatelessWidget {
             onPressed: () => authService.logout(),
           ),
         ],
+      ),
+            floatingActionButton: FloatingActionButton(
+        onPressed: () async {
+          final user = authService.currentUser;
+          if (user == null) return;
+          try {
+            await FirestoreService().addItem(
+              ItemModel(
+                id: '',
+                title: 'Test Wallet',
+                category: 'Wallet',
+                color: 'Black',
+                location: 'Library',
+                description: 'Temporary test item',
+                type: 'lost',
+                status: 'active',
+                userId: user.uid,
+                createdAt: DateTime.now(),
+              ),
+            );
+            if (context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Test item saved!')),
+              );
+            }
+          } catch (e) {
+            if (context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('Error: $e')),
+              );
+            }
+          }
+        },
+        child: const Icon(Icons.add),
       ),
       body: Padding(
         padding: const EdgeInsets.all(16),
